@@ -136,6 +136,11 @@ const FEATURE5_WB_PER_LOOK = 1;
 const FEATURE5_HALATION_ALL = 2;
 /** Fifth feature byte: bit 2, the mode dial's lock button protects the picture in single-picture playback (`lockprotect.ts`). */
 const FEATURE5_LOCK_PROTECT = 4;
+/**
+ * Fifth feature byte: bit 3, HLG photos, the HDR line's third value (`hlg.ts`; needs the HDR gain map). The old PR (#53) used
+ * bit 7 of the third byte for a different, HDR-Tone based HLG; this is the redesign's own bit, not that one.
+ */
+const FEATURE5_HLG_PHOTO = 8;
 
 /**
  * `u8 count, then per ratio: u8 length + ratio text, u8 length + name`, (revision 3: `u8 features`),
@@ -171,7 +176,8 @@ function encodeRecord(specs: readonly RatioSpec[], revision: BuildRevision, feat
   const f4own = (features.constantLight ? FEATURE4_CONSTANT_LIGHT : 0) | (features.sensorShift ? FEATURE4_SENSOR_SHIFT : 0) | (features.movie4k ? FEATURE4_MOVIE_4K : 0) | (features.movieSr ? FEATURE4_MOVIE_SR : 0) | (features.framing ? FEATURE4_FRAMING : 0) | (features.distanceFeet ? FEATURE4_DISTANCE_FEET : 0) | (features.subjectAf ? FEATURE4_SUBJECT_AF : 0);
   if (features.wbPerLook && slots === 0) fail('internal', 'white balance per look needs added slots');
   if (features.halationAll && slots === 0) fail('internal', 'halation for every look needs added slots');
-  const f5 = (features.wbPerLook ? FEATURE5_WB_PER_LOOK : 0) | (features.halationAll ? FEATURE5_HALATION_ALL : 0) | (features.lockProtect ? FEATURE5_LOCK_PROTECT : 0);
+  const f5 = (features.wbPerLook ? FEATURE5_WB_PER_LOOK : 0) | (features.halationAll ? FEATURE5_HALATION_ALL : 0) | (features.lockProtect ? FEATURE5_LOCK_PROTECT : 0) | (features.hlgPhoto ? FEATURE5_HLG_PHOTO : 0);
+  if (features.hlgPhoto && !features.hdrGainMap) fail('internal', 'HLG photos need the HDR gain map');
   const f4 = f4own | (f5 ? FEATURE4_MORE : 0);
   if (features.brightAuto || features.hdrGainMap || (features.adjSlots && features.adjSlots > 5) || features.exposurePreview || features.softFocusMenu || features.shadowLearn || features.filmGrain || f3 || f4) {
     if (revision < 3) fail('internal', 'the HDR gain map, ADJ slots, bright Auto, exposure preview, the soft focus line, the learned shadow correction, the film grain and the third and fourth feature bytes need revision 3');
@@ -338,7 +344,9 @@ function parseRecord(rtos: Uint8Array): ParsedRecord | null {
           if (f4 & FEATURE4_MORE) {
             if (p >= rec.length) return null;
             const f5 = rec[p++];
-            if (f5 === 0 || (f5 & ~(FEATURE5_WB_PER_LOOK | FEATURE5_HALATION_ALL | FEATURE5_LOCK_PROTECT)) !== 0) return null;
+            if (f5 === 0 || (f5 & ~(FEATURE5_WB_PER_LOOK | FEATURE5_HALATION_ALL | FEATURE5_LOCK_PROTECT | FEATURE5_HLG_PHOTO)) !== 0) return null;
+            if ((f5 & FEATURE5_HLG_PHOTO) && !features.hdrGainMap) return null;
+            if (f5 & FEATURE5_HLG_PHOTO) features.hlgPhoto = true;
             if ((f5 & FEATURE5_HALATION_ALL) && extraSlots === 0) return null;
             if (f5 & FEATURE5_HALATION_ALL) features.halationAll = true;
             if (f5 & FEATURE5_LOCK_PROTECT) features.lockProtect = true;

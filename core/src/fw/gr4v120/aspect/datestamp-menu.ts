@@ -823,6 +823,18 @@ export function installDateStampMenu(patch: Patch, iconbin: Uint8Array, lines: r
 /** The list's controller id (not used by the firmware) and the line / list title. */
 export const HDR_LIST_ID = 0x020001d0;
 export const HDR_TEXT_ID = 1018; // 1.11: 974 (+ TEXT_SHIFT)
+/**
+ * HLG photos (`hlg.ts`) make the list three values, Off / Gain map / HLG, with these two texts (the list's
+ * "Off" is the camera's text 2). The line's own icon is ON for Gain map and HLG alike (bit 0 of the byte
+ * is clear for both), so `hdrTopDraw` needs no change. In `LANGS` order: cs da en fi fr de el hu it ja ko
+ * nl pl pt ru zh-CN es sv th zh-TW tr.
+ */
+export const HLG_TEXT_IDS = { gainMap: 1022, hlg: 1023 } as const;
+export const HLG_GAIN_MAP_NAMES: readonly string[] = [
+  'Mapa zisku', 'Forstærkningskort', 'Gain map', 'Vahvistuskartta', 'Carte de gain', 'Gain Map', 'Χάρτης ενίσχυσης', 'Erősítési térkép',
+  'Mappa di guadagno', 'ゲインマップ', '게인 맵', 'Gain map', 'Mapa wzmocnienia', 'Mapa de ganho', 'Карта усиления', '增益图',
+  'Mapa de ganancia', 'Förstärkningskarta', 'แผนที่เกน', '增益圖', 'Kazanç haritası',
+];
 /** Color Space: the HDR line follows it. */
 const COLOR_SPACE_ID = 0x0200008d;
 /** The item only the GR IV (not HDF, not Monochrome) shows, and its visibility function. */
@@ -970,27 +982,46 @@ export function installStillLines(patch: Patch, lines: readonly StillLine[], wha
 /**
  * The HDR list (Off / On, the camera's texts and icons) and its controller: after the date
  * imprint's menu, the power-off pictures' and Direct Flash's (they copy the list table first).
+ *
+ * `hlg` (HLG photos, `hlg.ts`): three values, Off / Gain map / HLG, in that order; the byte holds
+ * 0 Gain map, 1 Off, 2 HLG (what every camera already has is the gain map), so list index i is byte
+ * 1, 0, 2. Without `hlg` every word is what it always was.
  */
-export function installHdrMenu(patch: Patch, byte: number): void {
+export function installHdrMenu(patch: Patch, byte: number, hlg = false): void {
   expectWord(patch, LIST_SET_ITEM, 0xe1a0c00d);
-  widenTextRows(patch, HDR_TEXT_ID);
-  installTexts(patch, [{ id: HDR_TEXT_ID, names: Array(LANGUAGES).fill('HDR') as string[] }]);
-  const count = patch.append((at) => assembleWords('mov r0, #2; bx lr', at), 16);
-  const draw = patch.append((at) => assembleWords(
-    `cmp r2, #1; bxhi lr
-     mov r0, r1; cmp r2, #0
-     movweq r1, #${ICON_OFF}; movweq r2, #${TEXT_OFF}
-     movwne r1, #${ICON_ON}; movwne r2, #${TEXT_ON}
-     b #${LIST_SET_ITEM}`, at), 16);
-  // Values: 0 Off, 1 On; stored inverted in bit 0 (0 On), the other bits cleared.
-  const set = patch.append((at) => assembleWords(
-    `cmp r1, #1; bxhi lr
-     movw r2, #${lo(byte)}; movt r2, #${hi(byte)}
-     eor r3, r1, #1; strb r3, [r2]; bx lr`, at), 16);
-  const current = patch.append((at) => assembleWords(
-    `${loadHdr(byte)}
-     and r3, r3, #1; eor r3, r3, #1
-     cmp r3, r1; moveq r0, #1; movne r0, #0; bx lr`, at), 16);
+  widenTextRows(patch, hlg ? HLG_TEXT_IDS.hlg : HDR_TEXT_ID);
+  installTexts(patch, [{ id: HDR_TEXT_ID, names: Array(LANGUAGES).fill('HDR') as string[] },
+    ...(hlg ? [{ id: HLG_TEXT_IDS.gainMap, names: HLG_GAIN_MAP_NAMES }, { id: HLG_TEXT_IDS.hlg, names: Array(LANGUAGES).fill('HLG') as string[] }] : [])]);
+  const count = patch.append((at) => assembleWords(`mov r0, #${hlg ? 3 : 2}; bx lr`, at), 16);
+  const draw = patch.append((at) => assembleWords(hlg
+    ? `cmp r2, #2; bxhi lr
+       mov r0, r1; mov ip, r2
+       cmp ip, #0; movweq r1, #${ICON_OFF}; movweq r2, #${TEXT_OFF}
+       movwne r1, #${ICON_ON}
+       cmp ip, #1; movweq r2, #${HLG_TEXT_IDS.gainMap}
+       cmp ip, #2; movweq r2, #${HLG_TEXT_IDS.hlg}
+       b #${LIST_SET_ITEM}`
+    : `cmp r2, #1; bxhi lr
+       mov r0, r1; cmp r2, #0
+       movweq r1, #${ICON_OFF}; movweq r2, #${TEXT_OFF}
+       movwne r1, #${ICON_ON}; movwne r2, #${TEXT_ON}
+       b #${LIST_SET_ITEM}`, at), 16);
+  // Values: 0 Off, 1 On; stored inverted in bit 0 (0 On), the other bits cleared. HLG: index 0 Off -> 1, 1 Gain map -> 0, 2 HLG -> 2.
+  const set = patch.append((at) => assembleWords(hlg
+    ? `cmp r1, #2; bxhi lr
+       movw r2, #${lo(byte)}; movt r2, #${hi(byte)}
+       eor r3, r1, #1; cmp r1, #2; moveq r3, #2; strb r3, [r2]; bx lr`
+    : `cmp r1, #1; bxhi lr
+       movw r2, #${lo(byte)}; movt r2, #${hi(byte)}
+       eor r3, r1, #1; strb r3, [r2]; bx lr`, at), 16);
+  const current = patch.append((at) => assembleWords(hlg
+    ? `${loadHdr(byte)}
+       cmp r3, #2; moveq r3, #3
+       eor r3, r3, #1
+       cmp r3, r1; moveq r0, #1; movne r0, #0; bx lr`
+    : `${loadHdr(byte)}
+       and r3, r3, #1; eor r3, r3, #1
+       cmp r3, r1; moveq r0, #1; movne r0, #0; bx lr`, at), 16);
   const r = listTemplate(patch);
   const v = new DataView(r.buffer);
   v.setUint16(4, HDR_TEXT_ID, true);

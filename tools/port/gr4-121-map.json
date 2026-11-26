@@ -8837,7 +8837,8 @@
     "core/src/fw/gr4v120/aspect/datestamp-menu.ts",
     "core/src/fw/gr4v120/aspect/directflash.ts",
     "tools/gr4v120/datestamp/menu_check.py",
-    "tools/gr4v120/directflash/check.py"
+    "tools/gr4v120/directflash/check.py",
+    "tools/gr4v120/hlg/check.py"
    ]
   },
   "0x535a0000": {
@@ -12481,6 +12482,40 @@
     "core/src/fw/gr4v120/aspect/hdrgain.ts"
    ]
   },
+  "0x53832a98": {
+   "new": "0x53833960",
+   "how": "aligned + refs 0x53833960x2",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts"
+   ]
+  },
+  "0x53832b60": {
+   "new": "0x53833a28",
+   "how": "aligned + refs 0x53833a28x1",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
+  "0x53832c54": {
+   "new": "0x53833b1c",
+   "how": "aligned",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
+  "0x53832ea4": {
+   "new": "0x53833d6c",
+   "how": "aligned",
+   "ok": true,
+   "files": [
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
   "0x53833dfc": {
    "new": "0x53834cc4",
    "how": "aligned",
@@ -13443,6 +13478,14 @@
     "core/src/fw/gr4v120/aspect/halation-ui.ts"
    ]
   },
+  "0x5393a9e0": {
+   "new": "0x5393bfa8",
+   "how": "aligned + refs 0x5393bfa8x3",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts"
+   ]
+  },
   "0x5393aa94": {
    "new": "0x5393c05c",
    "how": "aligned",
@@ -13465,6 +13508,31 @@
    "ok": true,
    "files": [
     "core/src/fw/gr4v120/aspect/slots.ts"
+   ]
+  },
+  "0x5393afa0": {
+   "new": "0x5393c568",
+   "how": "aligned",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
+  "0x5393b644": {
+   "new": "0x5393cc0c",
+   "how": "aligned + refs 0x5393cc0cx1",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts"
+   ]
+  },
+  "0x5393b88c": {
+   "new": "0x5393ce54",
+   "how": "aligned",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts"
    ]
   },
   "0x5393cc10": {
@@ -13592,12 +13660,22 @@
     "core/src/fw/gr4v120/aspect/shadowml.ts"
    ]
   },
+  "0x5394dcc4": {
+   "new": "0x5394f28c",
+   "how": "aligned + refs 0x5394f28cx97",
+   "ok": true,
+   "files": [
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
   "0x5394dfb0": {
    "new": "0x5394f578",
    "how": "aligned",
    "ok": true,
    "files": [
-    "core/src/fw/gr4v120/aspect/slots.ts"
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "core/src/fw/gr4v120/aspect/slots.ts",
+    "tools/gr4v120/hlg/check.py"
    ]
   },
   "0x5394dfb4": {
@@ -13605,6 +13683,7 @@
    "how": "aligned",
    "ok": true,
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
@@ -13613,6 +13692,7 @@
    "how": "aligned",
    "ok": true,
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
@@ -13664,11 +13744,21 @@
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
+  "0x5394e020": {
+   "new": "0x5394f5e8",
+   "how": "aligned + refs 0x5394f5e8x1",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
   "0x5394e034": {
    "new": "0x5394f5fc",
    "how": "aligned",
    "ok": true,
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
@@ -13677,6 +13767,7 @@
    "how": "aligned",
    "ok": true,
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
@@ -13685,6 +13776,7 @@
    "how": "aligned",
    "ok": true,
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
@@ -14654,6 +14746,23 @@
     "core/src/fw/gr4v120/aspect/slots.ts"
    ]
   },
+  "0x5407ac90": {
+   "new": "0x5407c480",
+   "how": "aligned + refs 0x5407c480x3",
+   "ok": true,
+   "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
+  "0x5407ad28": {
+   "new": "0x5407c518",
+   "how": "aligned + refs 0x5407c518x3",
+   "ok": true,
+   "files": [
+    "tools/gr4v120/hlg/check.py"
+   ]
+  },
   "0x54080044": {
    "new": "0x54081834",
    "how": "aligned",
@@ -15269,7 +15378,8 @@
    "why": "initialised RAM, same place (1.21 RAM image same length 0x58500, word-for-word equal up to relocation here; RAM image aligned + refs 0x55054158x1)",
    "files": [
     "core/src/fw/gr4v120/aspect/slots.ts",
-    "core/src/fw/gr4v120/profile.ts"
+    "core/src/fw/gr4v120/profile.ts",
+    "tools/gr4v120/hlg/check.py"
    ]
   },
   "0x55054554": {
@@ -15289,7 +15399,8 @@
    "why": "initialised RAM, same place (1.21 RAM image same length 0x58500, word-for-word equal up to relocation here; RAM image aligned + refs 0x55054800x1)",
    "files": [
     "core/src/fw/gr4v120/aspect/slots.ts",
-    "core/src/fw/gr4v120/profile.ts"
+    "core/src/fw/gr4v120/profile.ts",
+    "tools/gr4v120/hlg/check.py"
    ]
   },
   "0x55081d40": {
@@ -15372,6 +15483,7 @@
     "tools/gr4v120/exposure/check.py",
     "tools/gr4v120/hdrgain/check.py",
     "tools/gr4v120/hdrgain/menu_check.py",
+    "tools/gr4v120/hlg/check.py",
     "tools/gr4v120/slotparams/slot_params.c",
     "tools/gr4v120/slotparams/test_wb_per_look.py",
     "tools/gr4v120/softfocus/check.py",
@@ -15776,6 +15888,7 @@
    "ok": true,
    "why": "the sbrk arena before the heap (0x55839040..0x55839080), same place in 1.21 (as 0x55839040, battery.ts): the movie shake reduction's margin byte",
    "files": [
+    "core/src/fw/gr4v120/aspect/hlg.ts",
     "core/src/fw/gr4v120/aspect/movie4k.ts",
     "core/src/fw/gr4v120/aspect/moviesr.ts"
    ]

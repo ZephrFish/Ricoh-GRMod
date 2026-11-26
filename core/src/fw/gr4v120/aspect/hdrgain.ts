@@ -79,6 +79,7 @@ export const HDR_COUNTERS = adr(0x55839014);
  * all 30 records, 1.11 and 1.20) never writes; inside the bytes the settings save keeps, copied with
  * the user modes. Every camera has 0 there: on. Off: the encode step is not looked at (no gain map,
  * no time spent), so the writer writes the camera's two blocks.
+ * HLG photos (`hlg.ts`) add a value 2 (0 Gain map, 1 Off, 2 HLG): the gain map runs for 0 only.
  */
 export const HDR_SWITCH_BYTE = adr(0x550832a8) + 4 + 0x10a;
 
@@ -245,9 +246,11 @@ export const HDR_CTX_MAGIC = 0x31524448;
 /**
  * Install the gain map. After the date imprint and halation (it wraps the JPEG step they hook at
  * its entry, so it runs after them and after the encoder). `diag`: test builds, the APP15
- * diagnostics segment. Returns the module's address.
+ * diagnostics segment. `hlg`: the setting also has the value 2 (HLG photos, `hlg.ts`), for which the gain
+ * map is skipped as for 1: the test is `cmp r2,#0`, not `tst r2,#1` (value 2 has bit 0 clear), and only
+ * in an HLG build, so every other build keeps its words. Returns the module's address.
  */
-export function installHdrGainMap(patch: Patch, diag = false): number {
+export function installHdrGainMap(patch: Patch, diag = false, hlg = false): number {
   expectWord(patch, SLOT_INFO, GET_BLOCK_INFO);
   expectWord(patch, SLOT_COUNT, GET_BLOCK_COUNT);
   expectWord(patch, GET_BLOCK_COUNT, 0xe3a00002); // mov r0, #2
@@ -300,7 +303,7 @@ export function installHdrGainMap(patch: Patch, diag = false): number {
      ${cnt('r2', 0, 0x10000)}
      str r0, [sp]
      movw r2, #${lo(HDR_SWITCH_BYTE)}; movt r2, #${hi(HDR_SWITCH_BYTE)}
-     ldrb r2, [r2]; tst r2, #1; bne off
+     ldrb r2, [r2]; ${hlg ? 'cmp r2, #0' : 'tst r2, #1'}; bne off
      ldr r2, [sp, #4]
      ldr r2, [r2, #8]
      movw r0, #${lo(ctx)}; movt r0, #${hi(ctx)}

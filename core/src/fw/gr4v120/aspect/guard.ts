@@ -70,6 +70,8 @@ export interface GuardOptions {
   adjSlots?: number;
   /** 0.8.9: the HDR gain map's menu switch is installed (`hdrgain.ts`, byte 0x10A of the settings: 0 On, 1 Off). */
   hdr?: boolean;
+  /** With `hdr`: HLG photos (`hlg.ts`) are installed, so the byte may also be 2 (0 Gain map, 1 Off, 2 HLG). */
+  hdrHlg?: boolean;
   /**
    * Test 080: exposure preview (`exposure.ts`, byte 0x10B of the settings: 0..2) is installed, and
    * is the ADJ lever function 0x15 (so slots may hold it).
@@ -138,7 +140,7 @@ function fixSource(o: GuardOptions): string {
       lines.push(`strb r2,[r0,#${off}]`);
     });
   }
-  if (o.hdr) lines.push(`ldrb r2,[r0,#${HDR_SWITCH}]`, 'cmp r2,#1', 'movhi r2,#0', `strbhi r2,[r0,#${HDR_SWITCH}]`);
+  if (o.hdr) lines.push(`ldrb r2,[r0,#${HDR_SWITCH}]`, `cmp r2,#${o.hdrHlg ? 2 : 1}`, 'movhi r2,#0', `strbhi r2,[r0,#${HDR_SWITCH}]`);
   if (o.exposurePreview) lines.push(`ldrb r2,[r0,#${EXPOSURE_PREVIEW}]`, 'cmp r2,#2', 'movhi r2,#0', `strbhi r2,[r0,#${EXPOSURE_PREVIEW}]`);
   if (o.movieBits !== undefined) {
     if (!(Number.isInteger(o.movieBits) && o.movieBits > 0 && o.movieBits < 4)) fail('internal', 'guard: the movie options');
