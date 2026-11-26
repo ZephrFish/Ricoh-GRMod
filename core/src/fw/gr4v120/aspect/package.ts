@@ -144,6 +144,20 @@ const FEATURE5_HANDHELD_NIGHT = 8;
 const FEATURE5_AF_DISTANCE = 16;
 /** Fifth feature byte: bit 5, interface theme Modern (`uiskin/`). */
 const FEATURE5_MODERN_THEME = 32;
+/**
+ * Fifth feature byte: bit 6, the HLG photo mode (`hlg.ts`; this fork). Bits 0 to 5 are upstream's; bit 7 is left
+ * free, as the byte's last bit, should upstream need it to announce a sixth byte.
+ * @decision DEC-HLG-MARK-005 (fork): supersedes DEC-HLG-MARK-004. The fork's HLG marker so far: bit 5 of the second
+ * byte (fork 0.8.12 to 0.8.15), bit 7 of the third byte (from fork 0.8.16; upstream 0.9.0 took it for the movie
+ * exposure modes), bit 4 of the fourth byte (only in the unreleased 0.9.1 sync; upstream 0.9.2 took it for framing
+ * guides and bit 5 for distances in feet), bit 6 of the fourth byte (fork 0.9.3; upstream 0.9.4 took it for subject
+ * recognition and bit 7 to announce this fifth byte), now bit 6 of the fifth byte, the same on 1.11, 1.20 and 1.21
+ * (upstream 0.9.7 took bits 3 and 4 for Handheld Night and the focus distance, 0.9.8 bit 5 for the Modern theme).
+ * Upstream fills the fifth byte from bit 0 up, so the highest bit short of bit 7 is the one least likely to be taken
+ * next. A file written with an earlier marker reads back as upstream's feature on that bit, not as HLG. If upstream
+ * takes bit 6 of this byte too, move HLG again and say so here.
+ */
+const FEATURE5_HLG_PHOTO = 64;
 
 /**
  * `u8 count, then per ratio: u8 length + ratio text, u8 length + name`, (revision 3: `u8 features`),
@@ -179,7 +193,7 @@ function encodeRecord(specs: readonly RatioSpec[], revision: BuildRevision, feat
   const f4own = (features.constantLight ? FEATURE4_CONSTANT_LIGHT : 0) | (features.sensorShift ? FEATURE4_SENSOR_SHIFT : 0) | (features.movie4k ? FEATURE4_MOVIE_4K : 0) | (features.movieSr ? FEATURE4_MOVIE_SR : 0) | (features.framing ? FEATURE4_FRAMING : 0) | (features.distanceFeet ? FEATURE4_DISTANCE_FEET : 0) | (features.subjectAf ? FEATURE4_SUBJECT_AF : 0);
   if (features.wbPerLook && slots === 0) fail('internal', 'white balance per look needs added slots');
   if (features.halationAll && slots === 0) fail('internal', 'halation for every look needs added slots');
-  const f5 = (features.wbPerLook ? FEATURE5_WB_PER_LOOK : 0) | (features.halationAll ? FEATURE5_HALATION_ALL : 0) | (features.lockProtect ? FEATURE5_LOCK_PROTECT : 0) | (features.afDistance ? FEATURE5_AF_DISTANCE : 0) | (features.handheldNight ? FEATURE5_HANDHELD_NIGHT : 0) | (features.modernTheme ? FEATURE5_MODERN_THEME : 0);
+  const f5 = (features.wbPerLook ? FEATURE5_WB_PER_LOOK : 0) | (features.halationAll ? FEATURE5_HALATION_ALL : 0) | (features.lockProtect ? FEATURE5_LOCK_PROTECT : 0) | (features.afDistance ? FEATURE5_AF_DISTANCE : 0) | (features.handheldNight ? FEATURE5_HANDHELD_NIGHT : 0) | (features.modernTheme ? FEATURE5_MODERN_THEME : 0) | (features.hlgPhoto ? FEATURE5_HLG_PHOTO : 0);
   const f4 = f4own | (f5 ? FEATURE4_MORE : 0);
   if (features.brightAuto || features.hdrGainMap || (features.adjSlots && features.adjSlots > 5) || features.exposurePreview || features.softFocusMenu || features.shadowLearn || features.filmGrain || f3 || f4) {
     if (revision < 3) fail('internal', 'the HDR gain map, ADJ slots, bright Auto, exposure preview, the soft focus line, the learned shadow correction, the film grain and the third and fourth feature bytes need revision 3');
@@ -346,13 +360,14 @@ function parseRecord(rtos: Uint8Array): ParsedRecord | null {
           if (f4 & FEATURE4_MORE) {
             if (p >= rec.length) return null;
             const f5 = rec[p++];
-            if (f5 === 0 || (f5 & ~(FEATURE5_WB_PER_LOOK | FEATURE5_HALATION_ALL | FEATURE5_LOCK_PROTECT | FEATURE5_AF_DISTANCE | FEATURE5_HANDHELD_NIGHT | FEATURE5_MODERN_THEME)) !== 0) return null;
+            if (f5 === 0 || (f5 & ~(FEATURE5_WB_PER_LOOK | FEATURE5_HALATION_ALL | FEATURE5_LOCK_PROTECT | FEATURE5_AF_DISTANCE | FEATURE5_HANDHELD_NIGHT | FEATURE5_MODERN_THEME | FEATURE5_HLG_PHOTO)) !== 0) return null;
             if ((f5 & FEATURE5_HALATION_ALL) && extraSlots === 0) return null;
             if (f5 & FEATURE5_HALATION_ALL) features.halationAll = true;
             if (f5 & FEATURE5_LOCK_PROTECT) features.lockProtect = true;
             if (f5 & FEATURE5_AF_DISTANCE) features.afDistance = true;
             if (f5 & FEATURE5_HANDHELD_NIGHT) features.handheldNight = true;
             if (f5 & FEATURE5_MODERN_THEME) features.modernTheme = true;
+            if (f5 & FEATURE5_HLG_PHOTO) features.hlgPhoto = true;
             if (f5 & FEATURE5_WB_PER_LOOK) {
               if (extraSlots === 0) return null;
               features.wbPerLook = true;
@@ -361,7 +376,7 @@ function parseRecord(rtos: Uint8Array): ParsedRecord | null {
         } else if (f3 === 0) return null;
       }
     }
-    if (count === 0 && !features.adjSoftFocus && !features.dateStamp && !features.monoUnlock && !features.guard && extraSlots === 0 && shutdownPictures === 0 && !features.lookLayout && !features.directFlash && !features.hdrGainMap && !features.adjSlots && !features.exposurePreview && !features.brightAuto && !features.batteryPercent && !features.customGrid && !features.framing && !features.shadowLearn && !features.filmGrain && !features.flashTtl && !features.videoAf && !features.awbLearn && !features.movieExposure && !features.sensorShift && !features.movie4k && !features.movieSr && !features.constantLight && !features.distanceFeet && !features.wbPerLook && !features.halationAll && !features.subjectAf && !features.lockProtect && !features.modernTheme && !features.afDistance && !features.handheldNight) return null;
+    if (count === 0 && !features.adjSoftFocus && !features.dateStamp && !features.monoUnlock && !features.guard && extraSlots === 0 && shutdownPictures === 0 && !features.lookLayout && !features.directFlash && !features.hdrGainMap && !features.adjSlots && !features.exposurePreview && !features.brightAuto && !features.batteryPercent && !features.customGrid && !features.framing && !features.shadowLearn && !features.filmGrain && !features.flashTtl && !features.videoAf && !features.awbLearn && !features.movieExposure && !features.sensorShift && !features.movie4k && !features.movieSr && !features.constantLight && !features.distanceFeet && !features.wbPerLook && !features.halationAll && !features.subjectAf && !features.lockProtect && !features.modernTheme && !features.afDistance && !features.handheldNight && !features.hlgPhoto) return null;
   }
   for (; p < rec.length; p++) if (rec[p] !== 0) return null;
   return { specs: out, features, extraSlots, shutdownPictures };
