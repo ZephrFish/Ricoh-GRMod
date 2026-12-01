@@ -190,12 +190,22 @@ export function scheduleSave(): void {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => { void saveProject(); }, 400);
 }
+/**
+ * @decision DEC-APPEARANCE-KEY-001
+ * @title The app appearance is saved as `appearance`, never as `theme`
+ * @status accepted
+ * @rationale project.json is `{...familyDocs.gr4, ...app settings}`, and `theme` in the GR IV family doc is
+ *   the Modern UI camera setting ('original' | 'modern'). Writing the appearance ('system' | 'light' | 'dark',
+ *   theme.ts) under the same key overwrote Modern UI on every save, so it reset to Original after a restart and
+ *   an exported project carried the wrong value. Appearance has its own key; start-up reads `appearance` and
+ *   falls back to `theme` only when that value is an appearance (projects saved with the old key).
+ */
 export async function saveProject(): Promise<void> {
   const s = state;
   familyDocs[familyOf(s.model)] = currentFamilyDoc();
   const doc = {
     ...(familyDocs.gr4 ?? {}),
-    v: 1, page: s.page, model: s.model, lang: s.lang, langAuto: s.langAuto, uiLang: uiLangPref(), theme: themePref(), fwName: s.fwName, showAll: s.showAll, previewMode: s.previewMode, compareWith: s.compareWith, ratioBackdrop: s.ratioBackdrop,
+    v: 1, page: s.page, model: s.model, lang: s.lang, langAuto: s.langAuto, uiLang: uiLangPref(), appearance: themePref(), fwName: s.fwName, showAll: s.showAll, previewMode: s.previewMode, compareWith: s.compareWith, ratioBackdrop: s.ratioBackdrop,
     tours: s.toursSeen, toursV: 2,
   };
   try {
@@ -249,7 +259,9 @@ export async function init(): Promise<void> {
       const gr3Raw = await host.storeGet(GR3_PROJECT).catch(() => null);
       await restoreProject(doc, gr3Raw ? JSON.parse(new TextDecoder().decode(gr3Raw)) : null);
       // The appearance the work was saved with (the page's storage may be gone with its port); start-up only, an import keeps the current one.
-      if (isThemePref(doc.theme) && doc.theme !== themePref()) setThemePref(doc.theme);
+      // Projects saved before this change kept it under `theme`, which on GR IV is also the Modern UI setting ('original' | 'modern'): only a value that is an appearance counts.
+      const appearance = isThemePref(doc.appearance) ? doc.appearance : isThemePref(doc.theme) ? doc.theme : null;
+      if (appearance && appearance !== themePref()) setThemePref(appearance);
     } else {
       const fwRaw = await keptFirmware(fwGroupOf(state.model));
       if (fwRaw) await openFirmware(fwRaw, LEGACY_FW_GROUP_NAME[fwGroupOf(state.model)], false);
